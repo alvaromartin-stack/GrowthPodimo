@@ -21,7 +21,11 @@ ambas versiones, no partir de un template genérico — así que este skill debe
 evolucionando con feedback real, no congelarse en la v1.
 
 ## Estado
-v1 — borrador inicial, sin recorrido con Álvaro todavía.
+v1 — borrador inicial. Álvaro corrió el cruce completo en ES el 2026-07-14
+(sheet "ES Ad Copy — últimos 15 días" + Kepler Snapshot Library) y propone
+2 hallazgos nuevos no contemplados en la v1 (ver "Casos confirmados" más
+abajo). Pendiente de recorrido con Juanma — el bump a v1.1 se decide tras
+la revisión.
 
 ## Inputs
 1. Reporte/sheet de ad copy: Campaign, Ad Group, Headlines, Descriptions, Final URL,
@@ -38,7 +42,13 @@ v1 — borrador inicial, sin recorrido con Álvaro todavía.
    - (a) naming inconsistente (p.ej. `-cp-` en vez de `-pc-` — pasa desapercibido y saca
      la landing entera de cualquier reporting automatizado que filtre por ese patrón),
    - (b) path distinto al que Kepler crawlea (p.ej. `/es/offer` vs `/es` raíz),
-   - (c) campaña por debajo del umbral de 100 sesiones/semana.
+   - (c) campaña por debajo del umbral de 100 sesiones/semana,
+   - (d) convención de `pc` totalmente distinta a la que usa Kepler, no un simple typo de
+     (a) sino un sistema de naming paralelo (p.ej. `es_paid_2m19` — no contiene `-pc-` en
+     ningún punto del string, así que el `LIKE '%-pc-%'` de Kepler nunca lo recoge, sin
+     importar el volumen). Suele aparecer repetido en muchos ad groups de un mismo tipo de
+     campaña (todo un funnel/mercado a la vez), no en un caso aislado — validar si conviene
+     re-etiquetar o si Kepler necesita un segundo patrón de filtro.
 4. Priorizar hallazgos en 3 niveles:
    - 🔴 **Extrema urgencia**: oferta anunciada ≠ oferta mostrada, mismatch de show,
      tracking/URL rota (parámetros que no parsean) — spend activo, fix barato, riesgo
@@ -51,6 +61,22 @@ v1 — borrador inicial, sin recorrido con Álvaro todavía.
 5. Redactar el resumen priorizado para Slack, pero **nunca enviarlo sin confirmación
    explícita del usuario en esa sesión** — confirmar destino y contenido cada vez.
 
+## Casos confirmados (validado por Álvaro, 2026-07-14, mercado ES)
+- **(a) en producción:** `ES_PERFORMANCE_SEARCH_BRAND_LO_EXACT` (ad group
+  Podimo_exact-match, €2.183,56/15d, score de landing 8,5/10 en el audit) apunta a
+  `cp=podcasts-offerpage-**cp**-2m1e` en vez de `-pc-`. Confirmado por comparación con DE,
+  que sí tiene el equivalente bien nombrado — `podcasts-offerpage-**pc**-2m1e` — con
+  58,25% s2p en el snapshot del 2026-07-13 (muy por encima del 0,72% del cp genérico de
+  DE). La landing de Brand en ES no tiene ninguna entrada en Kepler; probablemente esconde
+  volumen de subs comparable.
+- **(d) en producción:** las ~15 filas restantes del mismo audit ES (todas las campañas
+  `SEARCH_SHOW`) usan `pc=es_paid_2m19` — no matchea `%-pc-%`, es una convención distinta
+  a la del resto del universo ES en Kepler (`podcasts-offer-pc-1m1e`, `podcasts-pc-60`).
+  ~€717 de gasto/15d sin serie temporal en Kepler. Nota: la mayoría de estos ad groups
+  tienen volumen bajo (impresiones 15d entre 75–2.796), así que aunque se corrija el
+  naming varios seguirían por debajo del umbral de 100 sesiones/semana — el naming no es
+  el único bloqueante aquí.
+
 ## Output — Slack
 - Canal: **#unasimon** (privado, `C0BJ0QBUQCQ`, creado por Juanma el 2026-07-14).
 - Formato: 🔴/🟠/🔵 con spend afectado y fix propuesto en una línea por hallazgo.
@@ -60,8 +86,10 @@ v1 — borrador inicial, sin recorrido con Álvaro todavía.
 ## Pendiente / para iterar con Álvaro
 - Añadir el lado de copy: ejemplos de landings con mejor CR dentro de Podimo como
   referencia para las recomendaciones.
-- Definir mercado piloto único (Álvaro ya usa DK por su cuenta; este v1 se probó en ES)
-  o correr en paralelo por mercado.
+- Definir mercado piloto único (Álvaro ya usa DK por su cuenta; este v1 se probó y validó
+  con datos reales en ES el 2026-07-14) o correr en paralelo por mercado.
+- Decidir si Kepler necesita un segundo patrón de filtro para casos tipo (d), o si la
+  corrección debe ir del lado de naming (unificar todo bajo `-pc-`).
 - Decidir dónde vive la versión combinada a largo plazo (este skill / memoria / repo
   compartido GitHub-GitLab, aún sin resolver — ver [[project_alvaro_landing_copy_skill]]).
 - Graduar a agente recurrente con script + cron (al estilo [[project_alanding]] /
